@@ -4,8 +4,9 @@ import 'database_helper.dart';
 final dbHelper = DatabaseHelper();
 
 Future<void> main() async {
+  // Make sure Flutter bindings and async initialization happen correctly
   WidgetsFlutterBinding.ensureInitialized();
-  await dbHelper.init();
+  await dbHelper.init(); // Wait for DB to finish initializing
   runApp(const MyApp());
 }
 
@@ -17,35 +18,40 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'SQFlite Demo',
       theme: ThemeData(primarySwatch: Colors.blue),
-      home: const MyHomePage(),
       debugShowCheckedModeBanner: false,
+      home: const MyHomePage(),
     );
   }
 }
 
-class MyHomePage extends StatelessWidget {
+class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key});
 
-  // Insert
+  @override
+  State<MyHomePage> createState() => _MyHomePageState();
+}
+
+class _MyHomePageState extends State<MyHomePage> {
+  String output = 'Press a button to perform a database operation.';
+
   void _insert() async {
     Map<String, dynamic> row = {
       DatabaseHelper.columnName: 'Bob',
       DatabaseHelper.columnAge: 23
     };
     final id = await dbHelper.insert(row);
-    debugPrint('Inserted row id: $id');
+    setState(() {
+      output = 'Inserted row id: $id';
+    });
   }
 
-  // Query all
   void _query() async {
     final allRows = await dbHelper.queryAllRows();
-    debugPrint('Query all rows:');
-    for (final row in allRows) {
-      debugPrint(row.toString());
-    }
+    setState(() {
+      output = 'All rows:\n${allRows.join('\n')}';
+    });
   }
 
-  // Update
   void _update() async {
     Map<String, dynamic> row = {
       DatabaseHelper.columnId: 1,
@@ -53,14 +59,17 @@ class MyHomePage extends StatelessWidget {
       DatabaseHelper.columnAge: 32
     };
     final rowsAffected = await dbHelper.update(row);
-    debugPrint('Updated $rowsAffected row(s)');
+    setState(() {
+      output = 'Updated $rowsAffected row(s)';
+    });
   }
 
-  // Delete last row
   void _delete() async {
     final id = await dbHelper.queryRowCount();
     final rowsDeleted = await dbHelper.delete(id);
-    debugPrint('Deleted $rowsDeleted row(s): row $id');
+    setState(() {
+      output = 'Deleted $rowsDeleted row(s): row $id';
+    });
   }
 
   @override
@@ -70,37 +79,48 @@ class MyHomePage extends StatelessWidget {
         title: const Text('SQFlite Example'),
         centerTitle: true,
       ),
-      body: Center(
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.blueAccent, width: 2),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ElevatedButton(
-                onPressed: _insert,
-                child: const Text('Insert'),
+      body: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.blueAccent, width: 2),
+                borderRadius: BorderRadius.circular(10),
               ),
-              const SizedBox(height: 10),
-              ElevatedButton(
-                onPressed: _query,
-                child: const Text('Query'),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  ElevatedButton(
+                    onPressed: _insert,
+                    child: const Text('Insert'),
+                  ),
+                  const SizedBox(height: 10),
+                  ElevatedButton(
+                    onPressed: _query,
+                    child: const Text('Query'),
+                  ),
+                  const SizedBox(height: 10),
+                  ElevatedButton(
+                    onPressed: _update,
+                    child: const Text('Update'),
+                  ),
+                  const SizedBox(height: 10),
+                  ElevatedButton(
+                    onPressed: _delete,
+                    child: const Text('Delete'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              ElevatedButton(
-                onPressed: _update,
-                child: const Text('Update'),
-              ),
-              const SizedBox(height: 10),
-              ElevatedButton(
-                onPressed: _delete,
-                child: const Text('Delete'),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              output,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, color: Colors.black87),
+            ),
+          ],
         ),
       ),
     );

@@ -1,7 +1,8 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path_provider/path_provider.dart';
-import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 class DatabaseHelper {
   static const _databaseName = "MyDatabase.db";
@@ -16,8 +17,19 @@ class DatabaseHelper {
 
   // Open or create database
   Future<void> init() async {
-    Directory documentsDirectory = await getApplicationDocumentsDirectory();
-    String path = join(documentsDirectory.path, _databaseName);
+    if (kIsWeb) {
+      // Use IndexedDB via sqflite_common_ffi_web on web
+      databaseFactory = databaseFactoryFfiWeb;
+      _db = await openDatabase(
+        _databaseName,
+        version: _databaseVersion,
+        onCreate: _onCreate,
+      );
+      return;
+    }
+
+    final documentsDirectory = await getApplicationDocumentsDirectory();
+    final path = join(documentsDirectory.path, _databaseName);
     _db = await openDatabase(
       path,
       version: _databaseVersion,

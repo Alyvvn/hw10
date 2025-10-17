@@ -1,6 +1,7 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path_provider/path_provider.dart';
+import 'dart:io';
 
 class DatabaseHelper {
   static const _databaseName = "MyDatabase.db";
@@ -13,10 +14,10 @@ class DatabaseHelper {
 
   late Database _db;
 
-  // this opens the database (and creates it if it doesn't exist)
+  // Open or create database
   Future<void> init() async {
-    final documentsDirectory = await getApplicationDocumentsDirectory();
-    final path = join(documentsDirectory.path, _databaseName);
+    Directory documentsDirectory = await getApplicationDocumentsDirectory();
+    String path = join(documentsDirectory.path, _databaseName);
     _db = await openDatabase(
       path,
       version: _databaseVersion,
@@ -24,33 +25,36 @@ class DatabaseHelper {
     );
   }
 
-  // SQL code to create the database table
-  Future _onCreate(Database db, int version) async {
+  // Create table
+  Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
-CREATE TABLE $table (
-  $columnId INTEGER PRIMARY KEY,
-  $columnName TEXT NOT NULL,
-  $columnAge INTEGER NOT NULL
-)
-''');
+      CREATE TABLE $table (
+        $columnId INTEGER PRIMARY KEY AUTOINCREMENT,
+        $columnName TEXT NOT NULL,
+        $columnAge INTEGER NOT NULL
+      )
+    ''');
   }
 
-  // Helper methods
+  // Insert record
   Future<int> insert(Map<String, dynamic> row) async {
     return await _db.insert(table, row);
   }
 
+  // Query all rows
   Future<List<Map<String, dynamic>>> queryAllRows() async {
     return await _db.query(table);
   }
 
+  // Count rows
   Future<int> queryRowCount() async {
     final results = await _db.rawQuery('SELECT COUNT(*) FROM $table');
     return Sqflite.firstIntValue(results) ?? 0;
   }
 
+  // Update record
   Future<int> update(Map<String, dynamic> row) async {
-    final int id = row[columnId] as int;
+    int id = row[columnId];
     return await _db.update(
       table,
       row,
@@ -59,6 +63,7 @@ CREATE TABLE $table (
     );
   }
 
+  // Delete record by ID
   Future<int> delete(int id) async {
     return await _db.delete(
       table,
@@ -66,22 +71,4 @@ CREATE TABLE $table (
       whereArgs: [id],
     );
   }
-
-  // Part 2 additions
-  Future<Map<String, dynamic>?> queryById(int id) async {
-    final rows = await _db.query(
-      table,
-      where: '$columnId = ?',
-      whereArgs: [id],
-      limit: 1,
-    );
-    if (rows.isEmpty) return null;
-    return rows.first;
-  }
-
-  Future<int> deleteAll() async {
-    return await _db.delete(table);
-  }
 }
-
-
